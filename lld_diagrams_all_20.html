@@ -1,0 +1,1695 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.top-bar {
+  padding: 12px 16px;
+  border-bottom: 0.5px solid var(--color-border-tertiary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.top-bar select {
+  flex: 1;
+  min-width: 180px;
+  font-size: 13px;
+  padding: 6px 8px;
+  border-radius: var(--border-radius-md);
+  border: 0.5px solid var(--color-border-secondary);
+  background: var(--color-background-secondary);
+  color: var(--color-text-primary);
+}
+.tab-group {
+  display: flex;
+  gap: 4px;
+}
+.tab-btn {
+  font-size: 12px;
+  padding: 5px 14px;
+  border-radius: var(--border-radius-md);
+  border: 0.5px solid var(--color-border-secondary);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.tab-btn.active {
+  background: var(--color-background-info);
+  color: var(--color-text-info);
+  border-color: transparent;
+  font-weight: 500;
+}
+.diagram-area {
+  padding: 16px;
+  min-height: 400px;
+  overflow: auto;
+}
+.diagram-area .mermaid {
+  font-size: 13px;
+}
+.status {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  padding: 6px 16px;
+  border-top: 0.5px solid var(--color-border-tertiary);
+}
+</style>
+
+<div class="top-bar">
+  <select id="prob-select" onchange="loadDiagram()">
+    <option value="0">P1 — Parking Lot</option>
+    <option value="1">P2 — BookMyShow</option>
+    <option value="2">P3 — Snake &amp; Ladder</option>
+    <option value="3">P4 — Elevator System</option>
+    <option value="4">P5 — Library Management</option>
+    <option value="5">P6 — Ride Sharing (Uber/Ola)</option>
+    <option value="6">P7 — Vending Machine</option>
+    <option value="7">P8 — LRU Cache</option>
+    <option value="8">P9 — Hotel Management</option>
+    <option value="9">P10 — Splitwise</option>
+    <option value="10">P11 — KYC Service</option>
+    <option value="11">P12 — Metering Service</option>
+    <option value="12">P13 — Job Scheduler</option>
+    <option value="13">P14 — API Rate Limiter</option>
+    <option value="14">P15 — Notification Service</option>
+    <option value="15">P16 — Chess Game</option>
+    <option value="16">P17 — ATM Machine</option>
+    <option value="17">P18 — E-commerce Orders</option>
+    <option value="18">P19 — Log Aggregation</option>
+    <option value="19">P20 — Distributed Cache</option>
+  </select>
+  <div class="tab-group">
+    <button class="tab-btn active" id="tab-class" onclick="switchTab('class')">Class</button>
+    <button class="tab-btn" id="tab-seq" onclick="switchTab('seq')">Sequence</button>
+  </div>
+</div>
+<div class="diagram-area" id="diagram-area">
+  <div style="color:var(--color-text-secondary);font-size:13px">Loading...</div>
+</div>
+<div class="status" id="status-bar">Select a problem and diagram type above</div>
+
+<script type="module">
+import mermaid from 'https://esm.sh/mermaid@11/dist/mermaid.esm.min.mjs';
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+await document.fonts.ready;
+mermaid.initialize({
+  startOnLoad: false,
+  theme: 'base',
+  fontFamily: '"Anthropic Sans", sans-serif',
+  themeVariables: {
+    darkMode: dark,
+    fontSize: '13px',
+    fontFamily: '"Anthropic Sans", sans-serif',
+    primaryColor: dark ? '#2a2a3e' : '#EEF0FF',
+    primaryTextColor: dark ? '#c8c6ff' : '#3C3489',
+    primaryBorderColor: dark ? '#5048b0' : '#7F77DD',
+    lineColor: dark ? '#9c9a92' : '#73726c',
+    textColor: dark ? '#c2c0b6' : '#3d3d3a',
+    secondaryColor: dark ? '#1e2e2a' : '#E1F5EE',
+    tertiaryColor: dark ? '#2a2016' : '#FAEEDA',
+    noteBkgColor: dark ? '#2a2016' : '#FAEEDA',
+    noteTextColor: dark ? '#c2b080' : '#633806',
+  },
+  sequence: {
+    actorMargin: 80,
+    width: 150,
+    height: 40,
+    boxMargin: 10,
+    diagramMarginX: 20,
+    diagramMarginY: 20,
+    messageMargin: 35,
+    mirrorActors: false,
+    useMaxWidth: true,
+  }
+});
+
+window._mermaid = mermaid;
+window._currentTab = 'class';
+window._currentProb = 0;
+
+const CLASS = [
+`classDiagram
+  class ParkingLot {
+    -static instance
+    -List floors
+    -SpotAssignmentStrategy assignStrat
+    -ParkingFeeStrategy feeStrat
+    -Map activeTickets
+    +getInstance()
+    +parkVehicle(Vehicle)
+    +processExit(ParkingTicket)
+  }
+  class ParkingFloor {
+    -String floorId
+    -List spots
+    +getAvailableSpot(VehicleType)
+    +getAvailableCount()
+  }
+  class ParkingSpot {
+    -String spotId
+    -SpotType spotType
+    -SpotStatus status
+    +isAvailable()
+    +parkVehicle(Vehicle)
+    +canFit(VehicleType)
+  }
+  class Vehicle {
+    <<abstract>>
+    #String licensePlate
+    #VehicleType type
+  }
+  class Car
+  class Bike
+  class Truck
+  class ParkingTicket {
+    -String ticketId
+    -LocalDateTime entryTime
+    +checkOut(ParkingFeeStrategy)
+  }
+  class ParkingFeeStrategy {
+    <<interface>>
+    +calculateFee(long, VehicleType)
+  }
+  class SpotAssignmentStrategy {
+    <<interface>>
+    +findSpot(List, VehicleType)
+  }
+  ParkingLot "1" *-- "1..*" ParkingFloor
+  ParkingFloor "1" *-- "1..*" ParkingSpot
+  ParkingLot --> SpotAssignmentStrategy
+  ParkingLot --> ParkingFeeStrategy
+  ParkingTicket --> Vehicle
+  ParkingTicket --> ParkingSpot
+  Vehicle <|-- Car
+  Vehicle <|-- Bike
+  Vehicle <|-- Truck`,
+
+`classDiagram
+  class BookingService {
+    -static instance
+    -Map shows
+    +createBooking(User,showId,seatIds)
+    +cancelBooking(Booking)
+  }
+  class Show {
+    -String showId
+    -Movie movie
+    -Screen screen
+    -Map showSeats
+    +getShowSeat(seatId)
+    +getAvailableSeats()
+  }
+  class ShowSeat {
+    -Seat seat
+    -SeatStatus status
+    -double price
+    +lock()
+    +confirm()
+    +release()
+  }
+  class Seat {
+    -String seatId
+    -int row
+    -int col
+    -SeatType seatType
+  }
+  class Movie {
+    -String movieId
+    -String title
+    -int durationMinutes
+  }
+  class Booking {
+    -String bookingId
+    -BookingStatus status
+    +getTotalAmount()
+    +confirm(Payment)
+    +cancel()
+  }
+  class User {
+    -String userId
+    -String name
+    -List bookings
+  }
+  BookingService --> Show
+  Show --> Movie
+  Show "1" *-- "1..*" ShowSeat
+  ShowSeat --> Seat
+  Booking --> User
+  Booking "1" *-- "1..*" ShowSeat`,
+
+`classDiagram
+  class Game {
+    -Board board
+    -Dice dice
+    -Queue playerQueue
+    -GameStatus status
+    +start()
+    +playTurn()
+    +play()
+  }
+  class Board {
+    -int size
+    -Map entityMap
+    +getFinalPosition(int)
+    +isWinningPosition(int)
+  }
+  class BoardEntity {
+    <<abstract>>
+    #int start
+    #int end
+    +validatePositions(int,int)
+  }
+  class Snake {
+    +validatePositions(int,int)
+  }
+  class Ladder {
+    +validatePositions(int,int)
+  }
+  class Dice {
+    -int numberOfDice
+    +roll()
+  }
+  class Player {
+    -String playerId
+    -String name
+    -int currentPosition
+    +moveTo(int)
+  }
+  Game --> Board
+  Game --> Dice
+  Game "1" --> "2..*" Player
+  Board "1" --> "0..*" BoardEntity
+  BoardEntity <|-- Snake
+  BoardEntity <|-- Ladder`,
+
+`classDiagram
+  class ElevatorController {
+    -static instance
+    -List elevators
+    -ElevatorSchedulingStrategy strategy
+    +handleExternalRequest(floor, Direction)
+    +handleInternalRequest(elevId, floor)
+    +tick()
+  }
+  class Elevator {
+    -String elevatorId
+    -int currentFloor
+    -Direction direction
+    -ElevatorStatus status
+    -TreeSet destinations
+    +addDestination(int)
+    +step()
+    +distanceTo(int)
+  }
+  class ElevatorRequest {
+    -int floor
+    -Direction direction
+    -RequestType type
+    +external(int, Direction)$
+    +internal(int)$
+  }
+  class ElevatorSchedulingStrategy {
+    <<interface>>
+    +selectElevator(List, ElevatorRequest)
+  }
+  class LOOKSchedulingStrategy {
+    +selectElevator(List, ElevatorRequest)
+    -calculateScore(Elevator, ElevatorRequest)
+  }
+  ElevatorController "1" *-- "1..*" Elevator
+  ElevatorController --> ElevatorSchedulingStrategy
+  ElevatorSchedulingStrategy <|.. LOOKSchedulingStrategy`,
+
+`classDiagram
+  class Library {
+    -static instance
+    -Catalog catalog
+    -FineStrategy fineStrategy
+    -Map activeLendings
+    -Map reservations
+    +borrowBook(Member, isbn)
+    +returnBook(lendingId)
+    +reserveBook(Member, isbn)
+  }
+  class Catalog {
+    -Map booksByIsbn
+    -Map booksByAuthor
+    -Map itemsByIsbn
+    +addBook(Book, List)
+    +getAvailableCopy(isbn)
+    +searchByTitle(String)
+  }
+  class Book {
+    -String isbn
+    -String title
+    -String author
+  }
+  class BookItem {
+    -String barcode
+    -BookStatus status
+    +isAvailable()
+    +checkout()
+    +returnBook()
+  }
+  class Member {
+    -String memberId
+    -MemberStatus status
+    -int borrowedCount
+    +canBorrow()
+  }
+  class BookLending {
+    -LocalDate dueDate
+    +processReturn(FineStrategy)
+    +isOverdue()
+  }
+  class FineStrategy {
+    <<interface>>
+    +calculateFine(long)
+  }
+  Library --> Catalog
+  Library --> FineStrategy
+  Catalog "1" *-- "0..*" Book
+  Catalog "1" *-- "0..*" BookItem
+  BookItem --> Book
+  BookLending --> Member
+  BookLending --> BookItem`,
+
+`classDiagram
+  class RideService {
+    -static instance
+    -List allDrivers
+    -DriverMatchingStrategy matching
+    -PricingStrategy pricing
+    -Map activeRides
+    +requestRide(Rider, dest, RideType)
+    +startRide(rideId)
+    +completeRide(rideId)
+    +cancelRide(rideId)
+  }
+  class Ride {
+    -RideStatus status
+    -Location pickup
+    -Location destination
+    +accept(Driver)
+    +start()
+    +complete(PricingStrategy)
+    +cancel()
+  }
+  class Rider {
+    -Location currentLocation
+    +updateLocation(Location)
+  }
+  class Driver {
+    -Vehicle vehicle
+    -Location location
+    -DriverStatus status
+    +isAvailable()
+  }
+  class DriverMatchingStrategy {
+    <<interface>>
+    +findDriver(List, Location, RideType)
+  }
+  class PricingStrategy {
+    <<interface>>
+    +calculateFare(double, long, RideType)
+  }
+  RideService --> DriverMatchingStrategy
+  RideService --> PricingStrategy
+  RideService "1" --> "0..*" Ride
+  Ride --> Rider
+  Ride --> Driver`,
+
+`classDiagram
+  class VendingMachine {
+    -VendingMachineState state
+    -double balance
+    -Product selected
+    -Inventory inventory
+    +insertCoin(double)
+    +selectProduct(String)
+    +dispenseProduct()
+    +returnChange()
+    +setState(VendingMachineState)
+  }
+  class VendingMachineState {
+    <<interface>>
+    +insertCoin(VendingMachine, double)
+    +selectProduct(VendingMachine, String)
+    +dispenseProduct(VendingMachine)
+    +returnChange(VendingMachine)
+  }
+  class IdleState
+  class HasMoneyState
+  class ProductSelectedState
+  class Inventory {
+    -Map products
+    -Map stockCount
+    +isAvailable(String)
+    +dispense(String)
+  }
+  class Product {
+    -String name
+    -double price
+  }
+  VendingMachine --> VendingMachineState
+  VendingMachine --> Inventory
+  VendingMachineState <|.. IdleState
+  VendingMachineState <|.. HasMoneyState
+  VendingMachineState <|.. ProductSelectedState
+  Inventory "1" *-- "1..*" Product`,
+
+`classDiagram
+  class LRUCache {
+    -int capacity
+    -Map map
+    -Node head
+    -Node tail
+    +get(K)
+    +put(K, V)
+    -moveToFront(Node)
+    -removeNode(Node)
+    -insertAtFront(Node)
+  }
+  class Node {
+    +K key
+    +V value
+    +Node prev
+    +Node next
+  }
+  class ConcurrentLRUCache {
+    -LRUCache cache
+    -ReadWriteLock lock
+    +get(K)
+    +put(K, V)
+  }
+  LRUCache "1" *-- "0..N" Node
+  LRUCache --> Node : head/tail
+  ConcurrentLRUCache --> LRUCache`,
+
+`classDiagram
+  class Hotel {
+    -static instance
+    -List rooms
+    -Map bookings
+    +searchAvailableRooms(RoomType, dates)
+    +bookRoom(Guest, roomId, dates)
+    +checkIn(bookingId)
+    +checkOut(bookingId)
+  }
+  class Room {
+    -String roomId
+    -RoomType type
+    -double pricePerNight
+    -RoomStatus status
+    -HousekeepingStatus housekeeping
+    +isAvailable()
+    +reserve()
+    +checkIn()
+    +checkOut()
+  }
+  class HotelBooking {
+    -Guest guest
+    -Room room
+    -LocalDate checkInDate
+    -LocalDate checkOutDate
+    +calculateBill()
+    +cancel()
+  }
+  class Guest {
+    -String guestId
+    -String name
+    -String idProof
+  }
+  Hotel "1" *-- "1..*" Room
+  Hotel "1" *-- "0..*" HotelBooking
+  HotelBooking --> Guest
+  HotelBooking --> Room`,
+
+`classDiagram
+  class ExpenseService {
+    -static instance
+    -Map users
+    -Map groups
+    -BalanceSheet balanceSheet
+    +addExpense(groupId, paidBy, amount, desc, participants, strategy, params)
+    +printBalances()
+  }
+  class BalanceSheet {
+    -Map balances
+    +updateBalance(paidBy, splits)
+    +getBalance(from, to)
+    +printBalances(names)
+  }
+  class Expense {
+    -String paidByUserId
+    -double amount
+    -Map splits
+  }
+  class SplitStrategy {
+    <<interface>>
+    +calculateSplits(amount, participants, params)
+    +validate(amount, participants, params)
+  }
+  class EqualSplitStrategy
+  class ExactSplitStrategy
+  class PercentageSplitStrategy
+  ExpenseService --> BalanceSheet
+  ExpenseService "1" --> "0..*" Expense
+  SplitStrategy <|.. EqualSplitStrategy
+  SplitStrategy <|.. ExactSplitStrategy
+  SplitStrategy <|.. PercentageSplitStrategy`,
+
+`classDiagram
+  class KYCService {
+    -static instance
+    -Map applications
+    -Map byCustomerId
+    -VerificationHandler pipeline
+    +initiateKYC(Customer)
+    +submitDocument(appId, Document)
+    +triggerVerification(appId)
+    +manualReviewDecision(appId, reviewer, approved, notes)
+  }
+  class KYCApplication {
+    -KYCStatus status
+    -RiskLevel riskLevel
+    -List documents
+    -List auditTrail
+    +addDocument(Document)
+    +transitionTo(KYCStatus, by, reason)
+    +setRiskLevel(RiskLevel)
+  }
+  class VerificationHandler {
+    <<abstract>>
+    #VerificationHandler next
+    +setNext(VerificationHandler)
+    +handle(KYCApplication)
+  }
+  class DocumentCompletenessHandler
+  class DocumentExpiryHandler
+  class DocumentAuthenticityHandler
+  class RiskScoringHandler
+  class AutoApprovalHandler
+  class KYCPipelineBuilder {
+    +addDocumentCompletenessCheck()
+    +addExpiryCheck()
+    +addAuthenticityCheck()
+    +addRiskScoring(strategy)
+    +addAutoApproval()
+    +build()
+  }
+  KYCService --> KYCApplication
+  KYCService --> VerificationHandler
+  VerificationHandler <|-- DocumentCompletenessHandler
+  VerificationHandler <|-- DocumentExpiryHandler
+  VerificationHandler <|-- DocumentAuthenticityHandler
+  VerificationHandler <|-- RiskScoringHandler
+  VerificationHandler <|-- AutoApprovalHandler
+  KYCPipelineBuilder --> VerificationHandler`,
+
+`classDiagram
+  class MeteringService {
+    -static instance
+    -Map usageRegistry
+    -Map users
+    -List observers
+    +checkAndRecord(userId, Feature, meta)
+    +getUsageStats(userId, Feature)
+    +resetDailyQuotas()
+  }
+  class MeteringUser {
+    -String userId
+    -Plan currentPlan
+    +upgradePlan(Plan)
+  }
+  class Plan {
+    -PlanType type
+    -QuotaPolicy quotaPolicy
+    -LocalDate validUntil
+    +isActive()
+  }
+  class QuotaPolicy {
+    <<interface>>
+    +getDailyLimit(Feature)
+    +isUnlimited(Feature)
+  }
+  class FreePlanPolicy
+  class PremiumPlanPolicy
+  class FeatureUsage {
+    -int usedCount
+    -int dailyLimit
+    -LocalDate date
+    +canUse()
+    +increment()
+  }
+  class UsageObserver {
+    <<interface>>
+    +onUsageEvent(UsageEvent)
+  }
+  MeteringService "1" --> "0..*" MeteringUser
+  MeteringService "1" --> "0..*" FeatureUsage
+  MeteringService "1" --> "0..*" UsageObserver
+  MeteringUser --> Plan
+  Plan --> QuotaPolicy
+  QuotaPolicy <|.. FreePlanPolicy
+  QuotaPolicy <|.. PremiumPlanPolicy`,
+
+`classDiagram
+  class JobScheduler {
+    -static instance
+    -PriorityBlockingQueue jobQueue
+    -ExecutorService workerPool
+    -ScheduledExecutorService dispatcher
+    -Map jobRegistry
+    +start()
+    +schedule(Job, Trigger, RetryPolicy)
+    +cancel(jobId)
+    +shutdown()
+  }
+  class ScheduledJob {
+    -Job job
+    -Trigger trigger
+    -RetryPolicy retryPolicy
+    -JobStatus status
+    -int retryCount
+    +isReadyToRun()
+    +markFailed(String)
+    +advance()
+    +compareTo(ScheduledJob)
+  }
+  class Job {
+    <<interface>>
+    +getJobId()
+    +execute()
+    +getPriority()
+  }
+  class Trigger {
+    <<interface>>
+    +getNextFireTime()
+    +hasNextFire()
+  }
+  class OneShotTrigger
+  class FixedRateTrigger {
+    +advance()
+  }
+  class CronTrigger {
+    +advance()
+  }
+  class RetryPolicy {
+    -int maxRetries
+    -boolean exponentialBackoff
+    +getDelayForAttempt(int)
+  }
+  JobScheduler "1" *-- "0..*" ScheduledJob
+  ScheduledJob --> Job
+  ScheduledJob --> Trigger
+  ScheduledJob --> RetryPolicy
+  Trigger <|.. OneShotTrigger
+  Trigger <|.. FixedRateTrigger
+  Trigger <|.. CronTrigger`,
+
+`classDiagram
+  class RateLimiterService {
+    -static instance
+    -Map endpointRules
+    -RateLimitAlgorithm algorithm
+    -RateLimitRule defaultRule
+    +checkLimit(clientKey, endpoint)
+    +addEndpointRule(endpoint, RateLimitRule)
+  }
+  class RateLimitRule {
+    -int maxRequests
+    -long windowSeconds
+    -double refillRate
+  }
+  class RateLimitResult {
+    -boolean allowed
+    -int remaining
+    -long retryAfterSeconds
+    +allowed(int)$
+    +denied(long, String)$
+  }
+  class RateLimitAlgorithm {
+    <<interface>>
+    +isAllowed(clientKey, RateLimitRule)
+  }
+  class FixedWindowAlgorithm {
+    -Map windows
+    +isAllowed(clientKey, rule)
+  }
+  class SlidingWindowLogAlgorithm {
+    -Map requestLogs
+    +isAllowed(clientKey, rule)
+  }
+  class TokenBucketAlgorithm {
+    -Map buckets
+    +isAllowed(clientKey, rule)
+  }
+  RateLimiterService --> RateLimitAlgorithm
+  RateLimiterService --> RateLimitRule
+  RateLimitAlgorithm <|.. FixedWindowAlgorithm
+  RateLimitAlgorithm <|.. SlidingWindowLogAlgorithm
+  RateLimitAlgorithm <|.. TokenBucketAlgorithm`,
+
+`classDiagram
+  class NotificationService {
+    -static instance
+    -Map channelHandlers
+    -RoutingStrategy routing
+    -Map userPreferences
+    -ExecutorService executor
+    +send(Notification)
+    -dispatchNotification(Notification)
+    -sendWithRetry(Notification, handler, addr, record)
+  }
+  class Notification {
+    -String recipientId
+    -String subject
+    -String body
+    -NotificationPriority priority
+  }
+  class ChannelHandler {
+    <<interface>>
+    +getChannel()
+    +send(Notification, address)
+  }
+  class EmailChannelHandler
+  class SMSChannelHandler
+  class PushChannelHandler
+  class SlackChannelHandler
+  class RoutingStrategy {
+    <<interface>>
+    +determineChannels(priority, userPref)
+  }
+  class PriorityBasedRoutingStrategy
+  class UserNotificationPreference {
+    -Set enabledChannels
+    -boolean doNotDisturb
+    +isDNDActive()
+  }
+  NotificationService --> RoutingStrategy
+  NotificationService "1" --> "0..*" ChannelHandler
+  ChannelHandler <|.. EmailChannelHandler
+  ChannelHandler <|.. SMSChannelHandler
+  ChannelHandler <|.. PushChannelHandler
+  ChannelHandler <|.. SlackChannelHandler
+  RoutingStrategy <|.. PriorityBasedRoutingStrategy`,
+
+`classDiagram
+  class ChessGame {
+    -Board board
+    -Color currentTurn
+    -GameStatus status
+    -List moveHistory
+    +makeMove(from, to)
+    +getLegalMoves(Position)
+    -isInCheck(Color)
+    -isCheckmate(Color)
+  }
+  class Board {
+    -Piece[][] grid
+    +getPiece(Position)
+    +setPiece(Position, Piece)
+    +findKing(Color)
+    +isUnderAttack(Position, Color)
+  }
+  class Piece {
+    <<abstract>>
+    #Color color
+    #PieceType type
+    #boolean hasMoved
+    +getPossibleMoves(Position, Board)
+    +markMoved()
+  }
+  class King
+  class Queen
+  class Rook
+  class Bishop
+  class Knight
+  class Pawn
+  class Move {
+    -Position from
+    -Position to
+    -Piece piece
+    -Piece capturedPiece
+  }
+  ChessGame --> Board
+  ChessGame "1" *-- "0..*" Move
+  Board "1" *-- "0..32" Piece
+  Piece <|-- King
+  Piece <|-- Queen
+  Piece <|-- Rook
+  Piece <|-- Bishop
+  Piece <|-- Knight
+  Piece <|-- Pawn
+  Queen --> Rook
+  Queen --> Bishop`,
+
+`classDiagram
+  class ATM {
+    -String atmId
+    -BankService bankService
+    -double cashAvailable
+    -ATMState currentState
+    -Card currentCard
+    +insertCard(Card)
+    +enterPin(String)
+    +withdraw(double)
+    +deposit(double)
+    +cancel()
+    +ejectCard()
+  }
+  class ATMState {
+    <<interface>>
+    +insertCard(ATM, Card)
+    +enterPin(ATM, String)
+    +withdraw(ATM, double)
+    +deposit(ATM, double)
+    +checkBalance(ATM)
+    +cancel(ATM)
+  }
+  class IdleATMState
+  class CardInsertedATMState
+  class PinVerifiedATMState
+  class TransactionInProgressATMState
+  class Card {
+    -String pin
+    -int failedAttempts
+    -boolean blocked
+    +verifyPin(String)
+    +isValid()
+  }
+  class BankService {
+    -Map accounts
+    +withdraw(accountId, double)
+    +deposit(accountId, double)
+    +getBalance(accountId)
+  }
+  ATM --> ATMState
+  ATM --> Card
+  ATM --> BankService
+  ATMState <|.. IdleATMState
+  ATMState <|.. CardInsertedATMState
+  ATMState <|.. PinVerifiedATMState
+  ATMState <|.. TransactionInProgressATMState`,
+
+`classDiagram
+  class OrderService {
+    -static instance
+    -InventoryService inventory
+    -Map orders
+    +placeOrder(Cart)
+    +confirmPayment(orderId)
+    +shipOrder(orderId, trackingId)
+    +deliverOrder(orderId)
+    +cancelOrder(orderId)
+  }
+  class InventoryService {
+    -Map stock
+    +reserveStock(List)
+    +releaseStock(List)
+    +addStock(productId, qty)
+  }
+  class Cart {
+    -String customerId
+    -Map items
+    +addItem(Product, int)
+    +removeItem(productId)
+    +getTotalAmount()
+  }
+  class Order {
+    -List items
+    -double totalAmount
+    -OrderStatus status
+    -String trackingId
+    +transitionStatus(OrderStatus)
+    +assignTracking(String)
+  }
+  class OrderItem {
+    -double priceAtOrderTime
+    -int quantity
+    +getSubtotal()
+  }
+  class Product {
+    -String name
+    -double basePrice
+  }
+  OrderService --> InventoryService
+  OrderService "1" *-- "0..*" Order
+  Order "1" *-- "1..*" OrderItem
+  Cart "1" *-- "0..*" Product`,
+
+`classDiagram
+  class LogAggregator {
+    -static instance
+    -List routes
+    -BlockingQueue buffer
+    -ExecutorService processor
+    +ingest(LogEntry)
+    +addRoute(LogRoute)
+    +shutdown()
+  }
+  class LogRoute {
+    -List filters
+    -LogSink sink
+    +process(LogEntry)
+  }
+  class LogFilter {
+    <<interface>>
+    +accept(LogEntry)
+  }
+  class LevelFilter {
+    -LogLevel minimumLevel
+    +accept(LogEntry)
+  }
+  class ServiceFilter {
+    -Set allowedServices
+    +accept(LogEntry)
+  }
+  class LogSink {
+    <<interface>>
+    +write(LogEntry)
+    +getSinkName()
+  }
+  class ConsoleLogSink
+  class FileLogSink
+  class AlertingLogSink {
+    -List alertRules
+    +write(LogEntry)
+  }
+  class Logger {
+    -String serviceName
+    +info(String)
+    +warn(String)
+    +error(String, Throwable)
+    +fatal(String, Throwable)
+  }
+  LogAggregator "1" *-- "1..*" LogRoute
+  LogRoute "1" *-- "1..*" LogFilter
+  LogRoute --> LogSink
+  LogFilter <|.. LevelFilter
+  LogFilter <|.. ServiceFilter
+  LogSink <|.. ConsoleLogSink
+  LogSink <|.. FileLogSink
+  LogSink <|.. AlertingLogSink
+  Logger --> LogAggregator`,
+
+`classDiagram
+  class CacheManager {
+    -int maxSize
+    -Map store
+    -EvictionPolicy evictionPolicy
+    -WritePolicyType writePolicy
+    -DataSource dataSource
+    -List listeners
+    +get(key)
+    +put(key, value, ttlMillis)
+    +invalidate(key, reason)
+    +invalidatePattern(prefix)
+    +getStats()
+  }
+  class CacheEntry {
+    -String key
+    -V value
+    -int accessCount
+    -long lastAccessTime
+    -long ttlMillis
+    +isExpired()
+    +recordAccess()
+  }
+  class EvictionPolicy {
+    <<interface>>
+    +selectEvictionKey(Map)
+  }
+  class LRUEvictionPolicy
+  class LFUEvictionPolicy
+  class TTLEvictionPolicy
+  class CacheInvalidationListener {
+    <<interface>>
+    +onInvalidation(CacheInvalidationEvent)
+  }
+  class DataSource {
+    <<interface>>
+    +load(key)
+    +save(key, value)
+    +delete(key)
+  }
+  CacheManager "1" *-- "0..N" CacheEntry
+  CacheManager --> EvictionPolicy
+  CacheManager --> DataSource
+  CacheManager "1" --> "0..*" CacheInvalidationListener
+  EvictionPolicy <|.. LRUEvictionPolicy
+  EvictionPolicy <|.. LFUEvictionPolicy
+  EvictionPolicy <|.. TTLEvictionPolicy`
+];
+
+const SEQ = [
+`sequenceDiagram
+  actor Driver
+  participant EntryGate
+  participant ParkingLot
+  participant SpotStrategy
+  participant ParkingSpot
+  participant ParkingTicket
+
+  Driver->>EntryGate: enter(car)
+  EntryGate->>ParkingLot: parkVehicle(car)
+  ParkingLot->>SpotStrategy: findSpot(floors, CAR)
+  SpotStrategy->>ParkingSpot: isAvailable() + canFit(CAR)
+  ParkingSpot-->>SpotStrategy: spot M1-01
+  SpotStrategy-->>ParkingLot: Optional[spot]
+  ParkingLot->>ParkingSpot: parkVehicle(car)
+  ParkingLot->>ParkingTicket: new(car, spot)
+  ParkingLot-->>Driver: ticket issued
+
+  Note over Driver: ...time passes...
+
+  Driver->>ParkingLot: processExit(ticket)
+  ParkingLot->>ParkingTicket: checkOut(feeStrategy)
+  ParkingTicket-->>ParkingLot: payment ₹40
+  ParkingLot->>ParkingSpot: removeVehicle()
+  ParkingLot-->>Driver: receipt ₹40`,
+
+`sequenceDiagram
+  actor User
+  participant BookingService
+  participant Show
+  participant ShowSeat
+  participant Booking
+  participant Payment
+
+  User->>BookingService: createBooking(user, showId, [A,B])
+  BookingService->>Show: getShowSeat(A)
+  BookingService->>ShowSeat: lock()
+  alt available
+    ShowSeat-->>BookingService: true LOCKED
+  else taken
+    ShowSeat-->>BookingService: false
+    BookingService->>ShowSeat: release() all locked
+    BookingService-->>User: Seat unavailable
+  end
+  BookingService->>Show: getShowSeat(B)
+  BookingService->>ShowSeat: lock()
+  ShowSeat-->>BookingService: true LOCKED
+  BookingService->>Booking: new(user, show, [A,B])
+  BookingService->>Payment: process(₹500)
+  Payment-->>BookingService: COMPLETED
+  BookingService->>Booking: confirm(payment)
+  Booking->>ShowSeat: confirm() each seat
+  BookingService-->>User: CONFIRMED`,
+
+`sequenceDiagram
+  participant Game
+  participant Player
+  participant Dice
+  participant Board
+
+  Game->>Player: poll() from queue
+  Player-->>Game: currentPlayer pos=20
+  Game->>Dice: roll()
+  Dice-->>Game: 6
+  Note over Game: newPos = 20 + 6 = 26
+  Game->>Board: getFinalPosition(26)
+  alt snake at 26
+    Board-->>Game: 5 (26 → 5)
+    Game->>Player: moveTo(5)
+  else ladder at 26
+    Board-->>Game: 44 (26 → 44)
+    Game->>Player: moveTo(44)
+  else empty
+    Board-->>Game: 26
+    Game->>Player: moveTo(26)
+  end
+  Game->>Board: isWinningPosition(pos)
+  alt wins
+    Board-->>Game: true
+    Note over Game: FINISHED
+  else continue
+    Game->>Player: offer() back to queue
+  end`,
+
+`sequenceDiagram
+  actor Passenger
+  participant ElevatorController
+  participant LOOKStrategy
+  participant Elevator1
+  participant Elevator2
+
+  Passenger->>ElevatorController: handleExternalRequest(5, UP)
+  ElevatorController->>LOOKStrategy: selectElevator([E1,E2], request)
+  LOOKStrategy->>Elevator1: getCurrentFloor() → 3, dir=UP
+  LOOKStrategy->>Elevator2: getCurrentFloor() → 8, dir=IDLE
+  Note over LOOKStrategy: E1 score=2 on-way<br/>E2 score=3 idle
+  LOOKStrategy-->>ElevatorController: E1 best
+  ElevatorController->>Elevator1: addDestination(5)
+
+  loop tick every 1s
+    ElevatorController->>Elevator1: step()
+    Elevator1-->>ElevatorController: floor++
+  end
+
+  Note over Elevator1: arrives floor 5
+  Elevator1->>Elevator1: openDoors()
+  Elevator1-->>Passenger: Doors OPEN floor 5`,
+
+`sequenceDiagram
+  actor Member
+  participant Library
+  participant Catalog
+  participant BookItem
+  participant BookLending
+  participant FineStrategy
+
+  Member->>Library: borrowBook(member, isbn)
+  Library->>Member: canBorrow() → true
+  Library->>Catalog: getAvailableCopy(isbn)
+  Catalog-->>Library: bookItem B001
+  Library->>BookItem: checkout()
+  Library->>Member: incrementBorrowCount()
+  Library->>BookLending: new(member, item, 14d)
+  Library-->>Member: lending due=Apr 12
+
+  Note over Member: 20 days pass (6 overdue)
+
+  Member->>Library: returnBook(lendingId)
+  Library->>BookLending: processReturn(fineStrategy)
+  BookLending->>FineStrategy: calculateFine(6)
+  FineStrategy-->>BookLending: ₹30
+  Library->>BookItem: returnBook()
+  Library->>Member: decrementBorrowCount()
+  Library->>Library: checkAndFulfillReservation(isbn)
+  Library-->>Member: fine ₹30`,
+
+`sequenceDiagram
+  actor Rider
+  participant RideService
+  participant NearestDriverStrategy
+  participant Driver
+  participant Ride
+  participant PricingStrategy
+
+  Rider->>RideService: requestRide(rider, dest, ECONOMY)
+  RideService->>NearestDriverStrategy: findDriver(drivers, pickup, ECONOMY)
+  NearestDriverStrategy->>Driver: isAvailable() → true
+  NearestDriverStrategy->>Driver: distanceTo(pickup) → 1.2km
+  NearestDriverStrategy-->>RideService: driver
+  RideService->>Ride: accept(driver)
+  Ride->>Driver: setStatus(ON_TRIP)
+  RideService-->>Rider: ACCEPTED
+
+  Rider->>RideService: startRide(rideId)
+  RideService->>Ride: start()
+
+  Note over Rider,Driver: Trip in progress
+
+  Rider->>RideService: completeRide(rideId)
+  RideService->>Ride: complete(pricingStrategy)
+  Ride->>PricingStrategy: calculateFare(dist, mins, ECONOMY)
+  PricingStrategy-->>Ride: ₹145.50
+  Ride->>Driver: setStatus(AVAILABLE)
+  RideService-->>Rider: receipt ₹145.50`,
+
+`sequenceDiagram
+  actor Customer
+  participant VendingMachine
+  participant IdleState
+  participant HasMoneyState
+  participant ProductSelectedState
+  participant Inventory
+
+  Customer->>VendingMachine: insertCoin(20)
+  VendingMachine->>IdleState: insertCoin(machine, 20)
+  IdleState->>VendingMachine: addBalance(20), setState(HasMoney)
+  Customer->>VendingMachine: insertCoin(10)
+  VendingMachine->>HasMoneyState: insertCoin(machine, 10)
+  HasMoneyState->>VendingMachine: addBalance(10)
+  Customer->>VendingMachine: selectProduct(CHIPS)
+  VendingMachine->>HasMoneyState: selectProduct(machine, CHIPS)
+  HasMoneyState->>Inventory: getProduct(CHIPS) → ₹25
+  Note over HasMoneyState: balance(30) >= price(25)
+  HasMoneyState->>VendingMachine: setSelected, setState(Selected)
+  Customer->>VendingMachine: dispenseProduct()
+  VendingMachine->>ProductSelectedState: dispenseProduct(machine)
+  ProductSelectedState->>Inventory: dispense(CHIPS)
+  ProductSelectedState->>VendingMachine: deductBalance(25), resetBalance
+  ProductSelectedState->>VendingMachine: setState(Idle)
+  VendingMachine-->>Customer: CHIPS + change ₹5`,
+
+`sequenceDiagram
+  actor Client
+  participant LRUCache
+  participant DLL
+  participant HashMap
+
+  Note over Client,HashMap: Cache [A,B,C] capacity=3, A=MRU C=LRU
+
+  Client->>LRUCache: get(B)
+  LRUCache->>HashMap: get(B) → nodeB
+  LRUCache->>DLL: removeNode(B)
+  LRUCache->>DLL: insertAtFront(B)
+  Note over DLL: Order: B,A,C
+  LRUCache-->>Client: value_B (hit)
+
+  Client->>LRUCache: put(D, val)
+  LRUCache->>HashMap: containsKey(D) → false
+  Note over LRUCache: full → evict LRU
+  LRUCache->>DLL: tail.prev → C (LRU)
+  LRUCache->>DLL: removeNode(C)
+  LRUCache->>HashMap: remove(C)
+  LRUCache->>DLL: insertAtFront(D)
+  LRUCache->>HashMap: put(D, nodeD)
+  Note over DLL: Order: D,B,A
+
+  Client->>LRUCache: get(C)
+  LRUCache->>HashMap: get(C) → null
+  LRUCache-->>Client: null (miss, evicted)`,
+
+`sequenceDiagram
+  actor Guest
+  participant Hotel
+  participant Room
+  participant HotelBooking
+
+  Guest->>Hotel: searchAvailableRooms(DELUXE, dates)
+  Hotel->>Room: isAvailable() for each
+  Room-->>Hotel: room101, room102
+  Hotel-->>Guest: available list
+
+  Guest->>Hotel: bookRoom(guest, room101, dates)
+  Hotel->>Room: isAvailable() → true
+  Hotel->>Room: reserve()
+  Hotel->>HotelBooking: new(guest, room101, checkIn, checkOut)
+  Hotel-->>Guest: bookingId
+
+  Note over Guest: Arrives check-in date
+
+  Guest->>Hotel: checkIn(bookingId)
+  Hotel->>Room: checkIn()
+  Room-->>Hotel: OCCUPIED
+  Hotel-->>Guest: checked in
+
+  Note over Guest: Stay period
+
+  Guest->>Hotel: checkOut(bookingId)
+  Hotel->>HotelBooking: calculateBill() → ₹6000
+  Hotel->>Room: checkOut()
+  Room-->>Hotel: AVAILABLE, housekeeping=DIRTY
+  Hotel-->>Guest: bill ₹6000`,
+
+`sequenceDiagram
+  actor UserA
+  participant ExpenseService
+  participant EqualSplitStrategy
+  participant Expense
+  participant BalanceSheet
+
+  Note over UserA: A pays ₹300 dinner with B,C
+
+  UserA->>ExpenseService: addExpense(grp, A, 300, Dinner, [A,B,C], Equal, {})
+  ExpenseService->>EqualSplitStrategy: validate(300, [A,B,C], {})
+  EqualSplitStrategy-->>ExpenseService: OK
+  ExpenseService->>EqualSplitStrategy: calculateSplits(300, [A,B,C], {})
+  Note over EqualSplitStrategy: 300/3 = ₹100 each
+  EqualSplitStrategy-->>ExpenseService: {A:100, B:100, C:100}
+  ExpenseService->>Expense: new(A, 300, {splits})
+  ExpenseService->>BalanceSheet: updateBalance(A, {A:100,B:100,C:100})
+  Note over BalanceSheet: Skip A (payer)<br/>B owes A ₹100<br/>C owes A ₹100
+  BalanceSheet-->>ExpenseService: updated
+  ExpenseService-->>UserA: expense added
+
+  UserA->>ExpenseService: printBalances()
+  BalanceSheet-->>UserA: B owes A ₹100, C owes A ₹100`,
+
+`sequenceDiagram
+  actor Customer
+  participant KYCService
+  participant DocComplete
+  participant DocExpiry
+  participant DocAuth
+  participant RiskScoring
+  participant AutoApproval
+  participant KYCApplication
+
+  Customer->>KYCService: initiateKYC(customer)
+  KYCService->>KYCApplication: new → INITIATED
+  Customer->>KYCService: submitDocument(aadhaar)
+  KYCService->>KYCApplication: addDocument → DOCUMENTS_SUBMITTED
+  Customer->>KYCService: submitDocument(pan)
+  Customer->>KYCService: triggerVerification(appId)
+
+  KYCService->>DocComplete: handle(app)
+  DocComplete->>KYCApplication: hasDocument(AADHAAR,PAN) → true
+  DocComplete->>DocExpiry: handle(app)
+
+  DocExpiry->>KYCApplication: check expiry → valid
+  DocExpiry->>DocAuth: handle(app)
+
+  DocAuth->>KYCApplication: transitionTo(UNDER_VERIFICATION)
+  DocAuth->>DocAuth: validate each doc → pass
+  DocAuth->>RiskScoring: handle(app)
+
+  RiskScoring->>RiskScoring: calculateRisk → LOW
+  RiskScoring->>AutoApproval: handle(app)
+
+  AutoApproval->>KYCApplication: transitionTo(APPROVED)
+  KYCService-->>Customer: KYC APPROVED`,
+
+`sequenceDiagram
+  actor UserApp
+  participant MeteringService
+  participant FeatureUsage
+  participant QuotaAlertObserver
+  participant QuotaResetScheduler
+
+  Note over UserApp: Free plan, PDF_EXPORT limit=5
+
+  loop attempts 1..5
+    UserApp->>MeteringService: checkAndRecord(U1, PDF_EXPORT)
+    MeteringService->>FeatureUsage: canUse() → true
+    MeteringService->>FeatureUsage: increment()
+    MeteringService-->>UserApp: allowed, remaining--
+  end
+
+  UserApp->>MeteringService: checkAndRecord(U1, PDF_EXPORT)
+  MeteringService->>FeatureUsage: canUse() → false (5/5)
+  MeteringService->>QuotaAlertObserver: onUsageEvent(denied)
+  QuotaAlertObserver-->>MeteringService: ALERT logged
+  MeteringService-->>UserApp: denied, quota exceeded
+
+  Note over QuotaResetScheduler: midnight reset
+
+  QuotaResetScheduler->>MeteringService: resetDailyQuotas()
+  MeteringService->>MeteringService: removeIf key ends with yesterday
+
+  UserApp->>MeteringService: checkAndRecord(U1, PDF_EXPORT)
+  MeteringService->>FeatureUsage: new fresh entry
+  MeteringService-->>UserApp: allowed, remaining=4`,
+
+`sequenceDiagram
+  actor App
+  participant JobScheduler
+  participant PriorityQueue
+  participant WorkerPool
+  participant ScheduledJob
+  participant Job
+
+  App->>JobScheduler: schedule(reportJob, FixedRate(10s), RETRY_3)
+  JobScheduler->>ScheduledJob: new(job, trigger, retryPolicy)
+  JobScheduler->>PriorityQueue: offer(scheduledJob)
+  JobScheduler-->>App: jobId
+
+  Note over JobScheduler: dispatcher ticks every 1s
+
+  JobScheduler->>PriorityQueue: peek → isReadyToRun() true
+  JobScheduler->>PriorityQueue: poll
+  JobScheduler->>WorkerPool: submit(executeJob)
+  WorkerPool->>ScheduledJob: markRunning()
+  WorkerPool->>Job: execute()
+
+  alt success
+    Job-->>WorkerPool: OK
+    WorkerPool->>ScheduledJob: markCompleted()
+    WorkerPool->>ScheduledJob: advance() nextFire+=10s
+    WorkerPool->>PriorityQueue: offer re-enqueue
+  else failure
+    Job-->>WorkerPool: Exception
+    WorkerPool->>ScheduledJob: markFailed(error)
+    Note over ScheduledJob: retryCount=1, RETRYING
+    WorkerPool->>PriorityQueue: offer for retry
+  end`,
+
+`sequenceDiagram
+  actor Client
+  participant RateLimiterService
+  participant TokenBucketAlgorithm
+  participant TokenBucket
+
+  Note over TokenBucket: capacity=3, tokens=3 full
+
+  Client->>RateLimiterService: checkLimit(user-1, /api/export)
+  RateLimiterService->>TokenBucketAlgorithm: isAllowed(scoped key, rule)
+  TokenBucketAlgorithm->>TokenBucket: computeIfAbsent → bucket
+  TokenBucket->>TokenBucket: refill() → no time elapsed
+  TokenBucket->>TokenBucket: tokens=3, consume → tokens=2
+  TokenBucket-->>RateLimiterService: allowed remaining=2
+  RateLimiterService-->>Client: allowed=true
+
+  Note over Client: 2 more rapid requests
+
+  Client->>RateLimiterService: checkLimit(user-1, /api/export)
+  TokenBucket->>TokenBucket: tokens=1, consume → tokens=0
+  RateLimiterService-->>Client: allowed=true, remaining=0
+
+  Client->>RateLimiterService: checkLimit(user-1, /api/export)
+  TokenBucket->>TokenBucket: tokens~0 < 1 → DENY
+  TokenBucket-->>RateLimiterService: denied retryAfter=5s
+  RateLimiterService-->>Client: allowed=false, retry in 5s`,
+
+`sequenceDiagram
+  actor TriggerSvc
+  participant NotificationService
+  participant PriorityRoutingStrategy
+  participant EmailHandler
+  participant SMSHandler
+  participant PushHandler
+  participant DeliveryRecord
+
+  TriggerSvc->>NotificationService: send(notif[CRITICAL, U1])
+  NotificationService->>NotificationService: asyncExecutor.submit
+
+  NotificationService->>PriorityRoutingStrategy: determineChannels(CRITICAL, pref)
+  Note over PriorityRoutingStrategy: CRITICAL → all, ignore DND
+  PriorityRoutingStrategy-->>NotificationService: [EMAIL, SMS, PUSH]
+
+  NotificationService->>DeliveryRecord: new(notifId, EMAIL)
+  NotificationService->>EmailHandler: send(notification, email)
+  alt success
+    EmailHandler-->>NotificationService: true
+    NotificationService->>DeliveryRecord: recordAttempt(true)
+  else fail → retry
+    EmailHandler-->>NotificationService: false
+    NotificationService->>DeliveryRecord: recordAttempt(false)
+    Note over DeliveryRecord: RETRYING attempt 1
+    NotificationService->>EmailHandler: send() retry
+    EmailHandler-->>NotificationService: true
+  end
+
+  NotificationService->>SMSHandler: send(notification, phone)
+  SMSHandler-->>NotificationService: true
+  NotificationService->>PushHandler: send(notification, token)
+  PushHandler-->>NotificationService: true`,
+
+`sequenceDiagram
+  actor WhitePlayer
+  participant ChessGame
+  participant Board
+  participant Pawn
+  participant King
+
+  WhitePlayer->>ChessGame: makeMove(e2, e4)
+  ChessGame->>Board: getPiece(e2) → whitePawn
+  ChessGame->>ChessGame: getLegalMoves(e2)
+  ChessGame->>Pawn: getPossibleMoves(e2, board)
+  Pawn-->>ChessGame: [e3, e4]
+
+  loop simulate each candidate
+    ChessGame->>Board: setPiece(e4, pawn); setPiece(e2, null)
+    ChessGame->>ChessGame: isInCheck(WHITE)
+    ChessGame->>Board: findKing(WHITE) → e1
+    ChessGame->>Board: isUnderAttack(e1, BLACK) → false
+    ChessGame->>Board: undo simulation
+    ChessGame->>ChessGame: e4 legal
+  end
+
+  ChessGame->>Board: execute move setPiece(e4, pawn)
+  ChessGame->>Pawn: markMoved()
+
+  ChessGame->>ChessGame: isInCheck(BLACK)
+  Board-->>ChessGame: false
+  ChessGame->>ChessGame: currentTurn = BLACK
+  ChessGame-->>WhitePlayer: Move(pawn e2→e4)`,
+
+`sequenceDiagram
+  actor Customer
+  participant ATM
+  participant IdleState
+  participant CardInsertedState
+  participant PinVerifiedState
+  participant TransactionState
+  participant BankService
+
+  Customer->>ATM: insertCard(card)
+  ATM->>IdleState: insertCard(atm, card)
+  IdleState->>ATM: card.isValid() → true
+  IdleState->>ATM: setState(CardInserted)
+  ATM-->>Customer: Enter PIN
+
+  Customer->>ATM: enterPin(1234)
+  ATM->>CardInsertedState: enterPin(atm, 1234)
+  CardInsertedState->>CardInsertedState: card.verifyPin → true
+  CardInsertedState->>ATM: setState(PinVerified)
+  ATM-->>Customer: PIN OK. Select transaction.
+
+  Customer->>ATM: withdraw(5000)
+  ATM->>PinVerifiedState: withdraw(atm, 5000)
+  PinVerifiedState->>ATM: setState(Transaction)
+  ATM->>TransactionState: withdraw(atm, 5000)
+  TransactionState->>BankService: withdraw(accountId, 5000)
+  BankService-->>TransactionState: true (success)
+  TransactionState->>ATM: dispenseCash(5000)
+  ATM-->>Customer: ₹5000 dispensed
+  TransactionState->>ATM: setState(PinVerified)
+
+  Customer->>ATM: cancel()
+  ATM->>PinVerifiedState: cancel(atm)
+  PinVerifiedState->>ATM: ejectCard()
+  PinVerifiedState->>ATM: setState(Idle)
+  ATM-->>Customer: Card ejected. Goodbye.`,
+
+`sequenceDiagram
+  actor Customer
+  participant OrderService
+  participant InventoryService
+  participant Cart
+  participant Order
+
+  Customer->>Cart: addItem(product, qty=2)
+  Cart-->>Customer: cart updated
+
+  Customer->>OrderService: placeOrder(cart)
+  OrderService->>Cart: getItems()
+  OrderService->>InventoryService: reserveStock([item1, item2])
+  InventoryService->>InventoryService: check all → deduct
+  InventoryService-->>OrderService: true reserved
+  OrderService->>Order: new(customerId, items, total)
+  Order-->>OrderService: PENDING_PAYMENT
+  OrderService-->>Customer: orderId
+
+  Customer->>OrderService: confirmPayment(orderId)
+  OrderService->>Order: transitionStatus(PAYMENT_CONFIRMED)
+  OrderService->>Order: transitionStatus(PROCESSING)
+
+  OrderService->>Order: shipOrder(orderId, TRK-999)
+  Order->>Order: assignTracking(TRK-999)
+  Order->>Order: transitionStatus(SHIPPED)
+
+  OrderService->>Order: deliverOrder(orderId)
+  Order->>Order: transitionStatus(DELIVERED)
+  Order-->>Customer: Delivered`,
+
+`sequenceDiagram
+  participant PaymentService
+  participant Logger
+  participant LogAggregator
+  participant Buffer
+  participant BackgroundThread
+  participant ConsoleRoute
+  participant FileRoute
+  participant AlertRoute
+
+  PaymentService->>Logger: error(Payment timeout, ex)
+  Logger->>LogAggregator: ingest(LogEntry[ERROR, payment-svc])
+  LogAggregator->>Buffer: offer(entry) non-blocking
+  Logger-->>PaymentService: (async)
+
+  BackgroundThread->>Buffer: poll(100ms)
+  Buffer-->>BackgroundThread: logEntry[ERROR]
+
+  BackgroundThread->>ConsoleRoute: process(entry)
+  ConsoleRoute->>ConsoleRoute: LevelFilter ERROR >= ERROR → pass
+  ConsoleRoute-->>BackgroundThread: printed
+
+  BackgroundThread->>FileRoute: process(entry)
+  FileRoute->>FileRoute: ServiceFilter payment-svc → pass
+  FileRoute-->>BackgroundThread: written to file
+
+  BackgroundThread->>AlertRoute: process(entry)
+  AlertRoute->>AlertRoute: LevelFilter ERROR < FATAL → skip
+  AlertRoute-->>BackgroundThread: filtered out
+
+  Note over PaymentService: fatal error
+
+  PaymentService->>Logger: fatal(DB pool exhausted, ex)
+  Logger->>LogAggregator: ingest(LogEntry[FATAL])
+  BackgroundThread->>Buffer: poll → FATAL entry
+  BackgroundThread->>AlertRoute: process(entry)
+  AlertRoute->>AlertRoute: FATAL >= FATAL → trigger
+  AlertRoute-->>BackgroundThread: PagerDuty alerted`,
+
+`sequenceDiagram
+  actor Client
+  participant CacheManager
+  participant EvictionPolicy
+  participant DataSource
+  participant InvalidationListener
+
+  Note over CacheManager: Cache full capacity=3 keys=[A,B,C]
+
+  Client->>CacheManager: get(user:42)
+  CacheManager->>CacheManager: store.get → null
+  Note over CacheManager: MISS
+  CacheManager->>DataSource: load(user:42)
+  DataSource-->>CacheManager: Abhishek Goyal
+  CacheManager->>CacheManager: put(user:42, val, ttl=-1)
+
+  Note over CacheManager: full → evict
+  CacheManager->>EvictionPolicy: selectEvictionKey(store)
+  EvictionPolicy->>EvictionPolicy: min lastAccessTime → C (LRU)
+  EvictionPolicy-->>CacheManager: C
+  CacheManager->>CacheManager: store.remove(C)
+  CacheManager->>InvalidationListener: onInvalidation(C, EVICTION)
+  CacheManager->>CacheManager: store.put(user:42, entry)
+  CacheManager-->>Client: Abhishek Goyal (loaded from DB)
+
+  Client->>CacheManager: invalidate(user:42, UPDATE)
+  CacheManager->>CacheManager: store.remove(user:42)
+  CacheManager->>InvalidationListener: onInvalidation(user:42, UPDATE)
+  CacheManager-->>Client: invalidated
+
+  Client->>CacheManager: get(user:42)
+  CacheManager->>DataSource: load(user:42) → fresh value
+  CacheManager-->>Client: refreshed value`
+];
+
+window._CLASS = CLASS;
+window._SEQ = SEQ;
+
+async function render(code, probIdx, type) {
+  const area = document.getElementById('diagram-area');
+  const statusBar = document.getElementById('status-bar');
+  area.innerHTML = '<div style="color:var(--color-text-secondary);font-size:13px;padding:8px">Rendering diagram...</div>';
+  statusBar.textContent = 'Rendering...';
+  try {
+    const id = 'diag_' + probIdx + '_' + type + '_' + Date.now();
+    const { svg } = await window._mermaid.render(id, code);
+    area.innerHTML = svg;
+    const svgEl = area.querySelector('svg');
+    if (svgEl) {
+      svgEl.style.maxWidth = '100%';
+      svgEl.style.height = 'auto';
+    }
+    const labels = ['Parking Lot','BookMyShow','Snake & Ladder','Elevator','Library','Ride Sharing','Vending Machine','LRU Cache','Hotel Management','Splitwise','KYC Service','Metering Service','Job Scheduler','API Rate Limiter','Notification Service','Chess Game','ATM Machine','E-commerce Orders','Log Aggregation','Distributed Cache'];
+    statusBar.textContent = 'P' + (probIdx+1) + ' — ' + labels[probIdx] + ' — ' + (type === 'class' ? 'Class Diagram' : 'Sequence Diagram');
+  } catch(e) {
+    area.innerHTML = '<div style="color:var(--color-text-secondary);font-size:12px;padding:8px;font-family:var(--font-mono)">' + e.message + '</div>';
+    statusBar.textContent = 'Render error';
+  }
+}
+
+window.switchTab = function(tab) {
+  window._currentTab = tab;
+  document.getElementById('tab-class').classList.toggle('active', tab === 'class');
+  document.getElementById('tab-seq').classList.toggle('active', tab === 'seq');
+  loadDiagram();
+};
+
+window.loadDiagram = function() {
+  const probIdx = parseInt(document.getElementById('prob-select').value);
+  window._currentProb = probIdx;
+  const code = window._currentTab === 'class' ? window._CLASS[probIdx] : window._SEQ[probIdx];
+  render(code, probIdx, window._currentTab);
+};
+
+loadDiagram();
+</script>
